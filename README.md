@@ -32,14 +32,6 @@ Live site: https://farah-adam.github.io/Portfolio-project/
 - The console's answers live at the top of `assets/js/site.js`, in the `routes` object. Keep them in step with the page text.
 - To replace the CV, overwrite `assets/Farah-Adam_CV.pdf` and keep the file name.
 
-## Running locally
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000/.
-
 ## Security notes
 
 - Text typed into the console is written to the page with `textContent`, never as HTML, so it cannot run as markup.
