@@ -9,6 +9,8 @@ Live site: https://farah-adam.github.io/Portfolio-project/
 - A single static page: no framework, no build step, no third-party requests.
 - A simulated API console on the home page. Visitors can request the profile, then try to break in. Every request is answered in the browser; nothing is sent anywhere.
 - A strict Content Security Policy, set in the page itself because GitHub Pages cannot send custom headers.
+- Light and dark themes. The choice is saved in `localStorage`; with nothing saved, the page follows the system setting.
+- Icons are one inline SVG sprite at the top of `index.html`; use one with `<svg class="icon"><use href="#i-name"/></svg>`.
 - Self-hosted fonts, so the page makes no calls to font or icon CDNs.
 
 ## Structure
@@ -18,7 +20,8 @@ Live site: https://farah-adam.github.io/Portfolio-project/
 | `index.html` | The page and all its content |
 | `404.html` | Not-found page |
 | `assets/css/site.css` | Styles |
-| `assets/js/site.js` | The API console, navigation, and certificate viewer |
+| `assets/js/site.js` | The API console, navigation, theme toggle, and certificate viewer |
+| `assets/js/theme.js` | Applies the saved or system theme (light or dark) before first paint |
 | `assets/fonts/` | Archivo and JetBrains Mono (variable, Latin subset) |
 | `assets/Farah-Adam_CV.pdf` | CV |
 | `images/` | Portrait, certificates, and the social sharing card |

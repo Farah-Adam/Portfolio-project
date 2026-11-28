@@ -53,19 +53,27 @@
   routes[BASE + '/projects'] = {
     projects: [
       {
+        name: 'IAM Sentinel',
+        what: 'Audits an AWS IAM export for excessive permissions, risky trust, and privilege-escalation paths',
+        stack: ['Python', 'FastAPI', 'AWS IAM', 'NetworkX', 'JavaScript'],
+        repo: 'https://github.com/Farah-Adam/IAM-Sentinel'
+      },
+      {
+        name: 'SOC Threat Investigation Platform',
+        what: 'Log analysis, port scanning, packet inspection, and threat intelligence correlation into incident reports',
+        stack: ['Python', 'Flask', 'SQLite'],
+        repo: 'https://github.com/Farah-Adam/soc-threat-investigation-platform'
+      },
+      {
         name: 'HTTP Security Headers Hardener',
         what: 'Scans HTTP security headers, scores them, and explains each fix',
-        stack: ['Python', 'Flask', 'SQLite']
+        stack: ['Python', 'Flask', 'Bootstrap', 'SQLite', 'OWASP'],
+        repo: 'https://github.com/Farah-Adam/HTTP-Security-Header-Hardener'
       },
       {
         name: 'Secure File Sharing System',
         what: 'File sharing with signed URLs, encrypted links, and expiring access',
         stack: ['Laravel', 'PHP', 'MySQL']
-      },
-      {
-        name: 'SOC Threat Investigation Platform',
-        what: 'Log analysis, PCAP analysis, and IOC correlation into incident reports',
-        stack: ['Python', 'Flask', 'SQLite']
       }
     ],
     code: 'https://github.com/Farah-Adam',
@@ -320,6 +328,7 @@
 
     var send = function (method, path, animate) {
       window.clearTimeout(timer);
+      methodEl.setAttribute('data-method', method);
       markPreset(method, path.trim());
       statusEl.className = 'status pending caret';
       statusEl.textContent = 'Sending';
@@ -341,6 +350,8 @@
       send(methodEl.value, pathEl.value, true);
     });
 
+    methodEl.addEventListener('change', function () { methodEl.setAttribute('data-method', methodEl.value); });
+
     presets.forEach(function (b) {
       b.addEventListener('click', function () {
         var method = b.getAttribute('data-method') || 'GET';
@@ -359,18 +370,93 @@
   var toggle = document.querySelector('.nav-toggle');
   var links = document.getElementById('navLinks');
   if (toggle && links) {
+    var navEl = toggle.closest('.nav');
+    var isOpen = function () { return links.classList.contains('open'); };
     var setOpen = function (open) {
       links.classList.toggle('open', open);
+      /* dims the page behind the menu and stops it scrolling (small screens only, see site.css) */
+      document.documentElement.classList.toggle('menu-open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.textContent = open ? 'Close' : 'Menu';
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     };
-    toggle.addEventListener('click', function () { setOpen(!links.classList.contains('open')); });
+    toggle.addEventListener('click', function () { setOpen(!isOpen()); });
     links.addEventListener('click', function (e) { if (e.target.closest('a')) { setOpen(false); } });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && links.classList.contains('open')) { setOpen(false); toggle.focus(); }
+      if (e.key === 'Escape' && isOpen()) { setOpen(false); toggle.focus(); }
     });
+    document.addEventListener('click', function (e) {
+      if (isOpen() && !e.target.closest('.nav')) { setOpen(false); }
+    });
+    /* tabbing past the last item closes the menu rather than leaving it open over the page */
+    navEl.addEventListener('focusout', function (e) {
+      if (isOpen() && e.relatedTarget && !navEl.contains(e.relatedTarget)) { setOpen(false); }
+    });
+    /* rotating or widening to the desktop layout must not leave the page locked */
+    if (window.matchMedia) {
+      var wide = window.matchMedia('(min-width: 62.0625rem)');
+      if (wide.addEventListener) { wide.addEventListener('change', function (e) { if (e.matches) { setOpen(false); } }); }
+    }
   }
 
+  /* ------------------------------------------------------------------ theme */
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('themeToggle');
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var themeTimer = null;
+
+  function savedTheme() {
+    try {
+      var t = window.localStorage.getItem('theme');
+      return t === 'dark' || t === 'light' ? t : null;
+    } catch (e) { return null; }
+  }
+
+  function applyTheme(theme, animate) {
+    if (animate && !reduceMotion) {
+      root.classList.add('theme-anim');
+      window.clearTimeout(themeTimer);
+      themeTimer = window.setTimeout(function () { root.classList.remove('theme-anim'); }, 320);
+    }
+    root.setAttribute('data-theme', theme);
+    if (themeMeta) { themeMeta.setAttribute('content', theme === 'dark' ? '#07111F' : '#F2F5FA'); }
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      themeBtn.setAttribute('title', theme === 'dark' ? 'Light theme' : 'Dark theme');
+    }
+  }
+
+  if (themeBtn) {
+    applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+    themeBtn.hidden = false;
+    themeBtn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { window.localStorage.setItem('theme', next); } catch (e) { /* still switches for this visit */ }
+      applyTheme(next, true);
+    });
+    /* follow the system setting until the visitor picks a theme */
+    if (systemDark && systemDark.addEventListener) {
+      systemDark.addEventListener('change', function (e) {
+        if (!savedTheme()) { applyTheme(e.matches ? 'dark' : 'light', true); }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------ sections ease in on scroll */
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var revealItems = Array.prototype.slice.call(document.querySelectorAll('.band .content, .band-contact .wrap'));
+    var revealer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { return; }
+        entry.target.classList.add('in');
+        revealer.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    revealItems.forEach(function (el) { el.classList.add('fade-up'); revealer.observe(el); });
+    root.classList.add('reveal-ready');
+  }
+
+  /* ------------------------------------------------------------------ active section in the navigation */
   if ('IntersectionObserver' in window) {
     var navItems = Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
     var watcher = new IntersectionObserver(function (entries) {
